@@ -1,0 +1,1037 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrafficIQ | Smart Traffic Management</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0b1120;
+            color: #e5e7eb;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 230px;
+            background: #111827;
+            padding: 25px 18px;
+            border-right: 1px solid #263247;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: bold;
+            color: #38bdf8;
+            margin-bottom: 35px;
+        }
+
+        .logo span {
+            color: white;
+        }
+
+        .nav-title {
+            color: #64748b;
+            font-size: 11px;
+            text-transform: uppercase;
+            margin: 25px 10px 12px;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 12px;
+            margin: 5px 0;
+            border-radius: 8px;
+            color: #cbd5e1;
+            text-decoration: none;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #1e293b;
+            color: #38bdf8;
+        }
+
+        .main {
+            flex: 1;
+            padding: 28px;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            font-size: 27px;
+            margin-bottom: 7px;
+        }
+
+        .muted {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .status-pill {
+            padding: 9px 14px;
+            border-radius: 20px;
+            background: #334155;
+            color: #cbd5e1;
+            font-size: 12px;
+        }
+
+        .status-pill.online {
+            background: #064e3b;
+            color: #6ee7b7;
+        }
+
+        .status-pill.alert {
+            background: #7f1d1d;
+            color: #fecaca;
+        }
+
+        .section-title {
+            font-size: 18px;
+            margin: 28px 0 15px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(150px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            background: #151f32;
+            border: 1px solid #263247;
+            border-radius: 12px;
+            padding: 20px;
+            min-width: 0;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-value {
+            font-size: 29px;
+            font-weight: bold;
+        }
+
+        .blue { color: #38bdf8; }
+        .green { color: #34d399; }
+        .orange { color: #fb923c; }
+        .red { color: #f87171; }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+            gap: 18px;
+            margin-top: 18px;
+        }
+
+        .video-container {
+            position: relative;
+            background: #020617;
+            border-radius: 10px;
+            overflow: hidden;
+            min-height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #feed {
+            display: block;
+            width: 100%;
+            height: auto;
+            min-height: 280px;
+            max-height: 520px;
+            object-fit: contain;
+            background: #020617;
+        }
+
+        .video-label {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 2;
+            background: rgba(2, 6, 23, .85);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .video-loading {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #020617;
+            color: #94a3b8;
+            gap: 12px;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            width: 35px;
+            height: 35px;
+            border: 4px solid #334155;
+            border-top-color: #38bdf8;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            border: none;
+            border-radius: 7px;
+            padding: 11px 16px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .btn-blue { background: #0284c7; }
+        .btn-green { background: #059669; }
+        .btn-red { background: #dc2626; }
+        .btn-orange { background: #ea580c; }
+        .btn-gray { background: #475569; }
+
+        button:hover:not(:disabled) {
+            filter: brightness(1.15);
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 13px 0;
+            border-bottom: 1px solid #263247;
+            font-size: 13px;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-value {
+            color: #38bdf8;
+            text-align: right;
+        }
+
+        .alert-box {
+            padding: 16px;
+            border-radius: 9px;
+            background: #172033;
+            border: 1px solid #334155;
+            margin-bottom: 15px;
+        }
+
+        .alert-box.danger {
+            background: #3b1118;
+            border-color: #991b1b;
+        }
+
+        .alert-box h3 {
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+
+        .alert-box p {
+            color: #94a3b8;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        #map {
+            height: 300px;
+            width: 100%;
+            border-radius: 9px;
+            overflow: hidden;
+        }
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-top: 18px;
+        }
+
+        .vehicle-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #263247;
+            font-size: 13px;
+        }
+
+        .vehicle-row:last-child {
+            border-bottom: none;
+        }
+
+        .activity-list {
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #263247;
+            font-size: 13px;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-time {
+            display: block;
+            color: #64748b;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .footer {
+            text-align: center;
+            color: #64748b;
+            font-size: 12px;
+            padding: 30px 0 10px;
+        }
+
+        @media (max-width: 1050px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .layout {
+                display: block;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 15px;
+            }
+
+            .logo {
+                margin-bottom: 12px;
+            }
+
+            .nav-title {
+                display: none;
+            }
+
+            .nav-link {
+                display: inline-block;
+                margin: 3px;
+                padding: 8px;
+            }
+
+            .main {
+                padding: 16px;
+            }
+
+            .bottom-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="logo">Traffic<span>IQ</span></div>
+
+        <div class="nav-title">Main Menu</div>
+        <a href="#dashboard" class="nav-link active">Dashboard</a>
+        <a href="#monitoring" class="nav-link">Live Monitoring</a>
+        <a href="#incidents" class="nav-link">Accident Alerts</a>
+        <a href="#location" class="nav-link">Location Map</a>
+
+        <div class="nav-title">System</div>
+        <a href="#vehicles" class="nav-link">Vehicle Analytics</a>
+        <a href="#activity" class="nav-link">Activity Log</a>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main" id="dashboard">
+
+        <header class="topbar">
+            <div>
+                <h1>Traffic Management Dashboard</h1>
+                <p class="muted">
+                    Real-time AI traffic monitoring and incident response
+                </p>
+            </div>
+
+            <div>
+                <span id="system-status" class="status-pill">
+                    Connecting...
+                </span>
+            </div>
+        </header>
+
+        <!-- STATISTICS -->
+        <h2 class="section-title">Live Traffic Overview</h2>
+
+        <section class="stats">
+
+            <div class="card">
+                <div class="stat-label">Total Vehicles</div>
+                <div class="stat-value blue" id="total-vehicles">0</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Detection FPS</div>
+                <div class="stat-value green" id="fps">0</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Accident Status</div>
+                <div class="stat-value green" id="accident-status">No</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Ambulance Status</div>
+                <div class="stat-value orange" id="ambulance-status">Standby</div>
+            </div>
+
+        </section>
+
+        <!-- VIDEO AND SYSTEM INFORMATION -->
+        <div class="dashboard-grid">
+
+            <section class="card" id="monitoring">
+                <h2 class="section-title" style="margin-top:0">
+                    Live Camera Monitoring
+                </h2>
+
+                <div class="video-container">
+
+                    <div class="video-label">LIVE VIDEO FEED</div>
+
+                    <img id="feed"
+                         src="/video_feed"
+                         alt="Traffic monitoring video">
+
+                    <div class="video-loading" id="video-loading">
+                        <div class="spinner"></div>
+                        <strong id="loading-message">
+                            Waiting for video stream...
+                        </strong>
+                        <small>Video will appear when monitoring starts.</small>
+                    </div>
+
+                </div>
+
+                <div class="controls">
+                    <button class="btn-green" id="start-btn"
+                            onclick="startMonitoring()">
+                        Start Monitoring
+                    </button>
+
+                    <button class="btn-red" id="stop-btn"
+                            onclick="stopMonitoring()">
+                        Stop Monitoring
+                    </button>
+
+                    <button class="btn-orange"
+                            onclick="triggerDemoIncident()">
+                        Simulate Accident
+                    </button>
+
+                    <button class="btn-gray"
+                            onclick="resetSystem()">
+                        Reset
+                    </button>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2 class="section-title" style="margin-top:0">
+                    System Information
+                </h2>
+
+                <div class="info-row">
+                    <span>Camera</span>
+                    <span class="info-value">{{ camera_name }}</span>
+                </div>
+
+                <div class="info-row">
+                    <span>Video Source</span>
+                    <span class="info-value" id="video-source">--</span>
+                </div>
+
+                <div class="info-row">
+                    <span>Monitoring Status</span>
+                    <span class="info-value" id="monitoring-status">Starting</span>
+                </div>
+
+                <div class="info-row">
+                    <span>Location</span>
+                    <span class="info-value">{{ location }}</span>
+                </div>
+
+                <div class="info-row">
+                    <span>Accident Score</span>
+                    <span class="info-value" id="accident-score">0</span>
+                </div>
+
+                <div class="info-row">
+                    <span>Last Incident</span>
+                    <span class="info-value" id="last-incident">None</span>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- INCIDENT RESPONSE -->
+        <h2 class="section-title" id="incidents">Incident Response</h2>
+
+        <div class="dashboard-grid">
+
+            <section class="card">
+                <div class="alert-box" id="accident-alert">
+                    <h3 id="alert-heading">No Accident Detected</h3>
+                    <p id="alert-description">
+                        The system is monitoring the traffic video for
+                        possible incidents.
+                    </p>
+                </div>
+
+                <h3 style="font-size:15px; margin-bottom:12px">
+                    Emergency Response
+                </h3>
+
+                <p class="muted" style="margin-bottom:14px">
+                    Demonstration only. This does not contact a real
+                    ambulance service.
+                </p>
+
+                <div class="controls">
+                    <button class="btn-red" onclick="dispatchAmbulance()">
+                        Dispatch Demo Ambulance
+                    </button>
+                </div>
+
+                <div class="info-row" style="margin-top:15px">
+                    <span>Dispatch Status</span>
+                    <span class="info-value" id="dispatch-status">Standby</span>
+                </div>
+            </section>
+
+            <section class="card" id="location">
+                <h2 class="section-title" style="margin-top:0">
+                    Traffic Location
+                </h2>
+
+                <p class="muted" style="margin-bottom:12px">
+                    {{ location }}
+                </p>
+
+                <div id="map"
+                     data-lat="{{ lat }}"
+                     data-lon="{{ lon }}"
+                     data-location="{{ location }}">
+                </div>
+            </section>
+
+        </div>
+
+        <!-- VEHICLES AND ACTIVITY -->
+        <div class="bottom-grid">
+
+            <section class="card" id="vehicles">
+                <h2 class="section-title" style="margin-top:0">
+                    Vehicle Breakdown
+                </h2>
+
+                <div id="vehicle-counts">
+                    <div class="vehicle-row">
+                        <span>Car</span>
+                        <strong>0</strong>
+                    </div>
+                    <div class="vehicle-row">
+                        <span>Motorcycle</span>
+                        <strong>0</strong>
+                    </div>
+                    <div class="vehicle-row">
+                        <span>Bus</span>
+                        <strong>0</strong>
+                    </div>
+                    <div class="vehicle-row">
+                        <span>Truck</span>
+                        <strong>0</strong>
+                    </div>
+                    <div class="vehicle-row">
+                        <span>Bicycle</span>
+                        <strong>0</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card" id="activity">
+                <h2 class="section-title" style="margin-top:0">
+                    Recent Activity
+                </h2>
+
+                <div class="activity-list" id="activity-list">
+                    <p class="muted">Waiting for system events...</p>
+                </div>
+            </section>
+
+        </div>
+
+        <footer class="footer">
+            TrafficIQ — AI-Based Real-Time Traffic Management System
+        </footer>
+
+    </main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+"use strict";
+
+// ==========================================
+// MAP INITIALISATION
+// ==========================================
+
+const mapElement = document.getElementById("map");
+
+const cameraLat = Number(mapElement.dataset.lat);
+const cameraLon = Number(mapElement.dataset.lon);
+const cameraLocation = mapElement.dataset.location;
+
+if (
+    Number.isFinite(cameraLat) &&
+    Number.isFinite(cameraLon) &&
+    cameraLat !== 0 &&
+    cameraLon !== 0
+) {
+    const map = L.map("map").setView(
+        [cameraLat, cameraLon],
+        14
+    );
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap contributors"
+        }
+    ).addTo(map);
+
+    L.marker([cameraLat, cameraLon])
+        .addTo(map)
+        .bindPopup(cameraLocation)
+        .openPopup();
+} else {
+    mapElement.textContent = "Map coordinates are unavailable.";
+}
+
+// ==========================================
+// ELEMENT REFERENCES
+// ==========================================
+
+const feed = document.getElementById("feed");
+const loading = document.getElementById("video-loading");
+const loadingMessage = document.getElementById("loading-message");
+
+const systemStatus = document.getElementById("system-status");
+const totalVehicles = document.getElementById("total-vehicles");
+const fpsElement = document.getElementById("fps");
+const accidentStatus = document.getElementById("accident-status");
+const ambulanceStatus = document.getElementById("ambulance-status");
+
+const monitoringStatus = document.getElementById("monitoring-status");
+const videoSource = document.getElementById("video-source");
+const accidentScore = document.getElementById("accident-score");
+const lastIncident = document.getElementById("last-incident");
+
+const accidentAlert = document.getElementById("accident-alert");
+const alertHeading = document.getElementById("alert-heading");
+const alertDescription = document.getElementById("alert-description");
+const dispatchStatus = document.getElementById("dispatch-status");
+
+const vehicleCounts = document.getElementById("vehicle-counts");
+const activityList = document.getElementById("activity-list");
+
+// ==========================================
+// HELPER FUNCTIONS
+// ==========================================
+
+function setLoading(message) {
+    loadingMessage.textContent = message;
+    loading.style.display = "flex";
+}
+
+function hideLoading() {
+    loading.style.display = "none";
+}
+
+function setSystemStatus(status, online = false, alert = false) {
+    systemStatus.textContent = status;
+    systemStatus.className = "status-pill";
+
+    if (alert) {
+        systemStatus.classList.add("alert");
+    } else if (online) {
+        systemStatus.classList.add("online");
+    }
+}
+
+async function postRequest(url) {
+    const response = await fetch(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error("Request failed: " + response.status);
+    }
+
+    return response;
+}
+
+// ==========================================
+// START MONITORING
+// ==========================================
+
+async function startMonitoring() {
+    setLoading("Starting traffic monitoring...");
+
+    try {
+        await postRequest("/api/start");
+        setSystemStatus("Starting", false);
+        monitoringStatus.textContent = "Starting";
+    } catch (error) {
+        console.error(error);
+        setLoading("Unable to start monitoring. Check the Python terminal.");
+    }
+}
+
+// ==========================================
+// STOP MONITORING
+// ==========================================
+
+async function stopMonitoring() {
+    try {
+        await postRequest("/api/stop");
+        setLoading("Monitoring stopped.");
+        setSystemStatus("Stopped");
+        monitoringStatus.textContent = "Stopped";
+    } catch (error) {
+        console.error(error);
+        alert("Unable to stop monitoring. Check the Python terminal.");
+    }
+}
+
+// ==========================================
+// DEMO ACCIDENT
+// ==========================================
+
+async function triggerDemoIncident() {
+    try {
+        await postRequest("/api/demo-incident");
+        alert("Demo accident event triggered.");
+        refreshStatus();
+    } catch (error) {
+        console.error(error);
+        alert("Unable to trigger the demo incident.");
+    }
+}
+
+// ==========================================
+// DEMO AMBULANCE DISPATCH
+// ==========================================
+
+async function dispatchAmbulance() {
+    try {
+        await postRequest("/api/dispatch-demo");
+        dispatchStatus.textContent = "Demo dispatched";
+        ambulanceStatus.textContent = "Dispatched";
+        ambulanceStatus.className = "stat-value orange";
+
+        alert(
+            "Demo ambulance dispatch initiated.\n\n" +
+            "This is a project simulation only. " +
+            "No real ambulance has been contacted."
+        );
+
+        refreshStatus();
+    } catch (error) {
+        console.error(error);
+        alert("Unable to initiate demo dispatch.");
+    }
+}
+
+// ==========================================
+// RESET SYSTEM
+// ==========================================
+
+async function resetSystem() {
+    try {
+        await postRequest("/api/reset");
+        setLoading("System reset. Waiting for monitoring...");
+        dispatchStatus.textContent = "Standby";
+        refreshStatus();
+    } catch (error) {
+        console.error(error);
+        alert("Unable to reset the system.");
+    }
+}
+
+// ==========================================
+// UPDATE VEHICLE COUNTS
+// ==========================================
+
+function updateVehicleCounts(counts) {
+    vehicleCounts.innerHTML = "";
+
+    const names = {
+        car: "Car",
+        motorcycle: "Motorcycle",
+        bus: "Bus",
+        truck: "Truck",
+        bicycle: "Bicycle"
+    };
+
+    const keys = Object.keys(names);
+
+    keys.forEach(function(key) {
+        const value = Number(counts[key] || 0);
+
+        const row = document.createElement("div");
+        row.className = "vehicle-row";
+
+        const name = document.createElement("span");
+        name.textContent = names[key];
+
+        const count = document.createElement("strong");
+        count.textContent = value;
+
+        row.appendChild(name);
+        row.appendChild(count);
+        vehicleCounts.appendChild(row);
+    });
+}
+
+// ==========================================
+// UPDATE ACTIVITY
+// ==========================================
+
+function updateActivity(events) {
+    activityList.innerHTML = "";
+
+    if (!Array.isArray(events) || events.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No recent activity.";
+        activityList.appendChild(empty);
+        return;
+    }
+
+    events.slice().reverse().slice(0, 15).forEach(function(event) {
+        const item = document.createElement("div");
+        item.className = "activity-item";
+
+        let message = "System event";
+
+        if (typeof event === "string") {
+            message = event;
+        } else if (event && typeof event === "object") {
+            message =
+                event.message ||
+                event.event ||
+                event.type ||
+                "System event";
+        }
+
+        const text = document.createElement("div");
+        text.textContent = message;
+
+        const time = document.createElement("span");
+        time.className = "activity-time";
+
+        if (event && typeof event === "object") {
+            time.textContent = event.time || event.timestamp || "";
+        }
+
+        item.appendChild(text);
+        item.appendChild(time);
+        activityList.appendChild(item);
+    });
+}
+
+// ==========================================
+// REFRESH DASHBOARD STATUS
+// ==========================================
+
+async function refreshStatus() {
+    try {
+        const response = await fetch("/api/status", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Status request failed");
+        }
+
+        const data = await response.json();
+
+        totalVehicles.textContent = data.vehicles ?? 0;
+        fpsElement.textContent = Number(data.fps || 0).toFixed(1);
+
+        accidentScore.textContent = data.accident_score ?? 0;
+        monitoringStatus.textContent = data.status || "Unknown";
+        videoSource.textContent = data.source || "--";
+        ambulanceStatus.textContent = data.ambulance || "Standby";
+        dispatchStatus.textContent = data.ambulance || "Standby";
+
+        const isRunning = Boolean(data.running);
+        const hasAccident = Boolean(data.accident);
+
+        if (isRunning) {
+            setSystemStatus(
+                hasAccident ? "Accident Alert" : "Monitoring",
+                !hasAccident,
+                hasAccident
+            );
+        } else {
+            setSystemStatus(data.status || "Stopped");
+        }
+
+        // Video loading indicator
+        if (isRunning) {
+            hideLoading();
+        } else {
+            setLoading(data.status || "Waiting for video stream...");
+        }
+
+        // Accident information
+        if (hasAccident) {
+            accidentStatus.textContent = "YES";
+            accidentStatus.className = "stat-value red";
+
+            accidentAlert.classList.add("danger");
+            alertHeading.textContent = "Possible Accident Detected";
+            alertDescription.textContent =
+                "The system has detected a possible traffic incident. " +
+                "Please review the camera feed and use the demo response controls.";
+        } else {
+            accidentStatus.textContent = "No";
+            accidentStatus.className = "stat-value green";
+
+            accidentAlert.classList.remove("danger");
+            alertHeading.textContent = "No Accident Detected";
+            alertDescription.textContent =
+                "The system is monitoring the traffic video for possible incidents.";
+        }
+
+        // Last incident
+        if (data.last_event) {
+            if (typeof data.last_event === "object") {
+                lastIncident.textContent =
+                    data.last_event.time ||
+                    data.last_event.message ||
+                    "Available";
+            } else {
+                lastIncident.textContent = data.last_event;
+            }
+        } else {
+            lastIncident.textContent = "None";
+        }
+
+        updateVehicleCounts(data.counts || {});
+        updateActivity(data.events || []);
+
+    } catch (error) {
+        console.error("Dashboard update error:", error);
+        setSystemStatus("Connection Error");
+    }
+}
+
+// ==========================================
+// VIDEO FEED ERROR HANDLING
+// ==========================================
+
+feed.addEventListener("error", function() {
+    setLoading("Video feed unavailable. Check the Flask server.");
+});
+
+feed.addEventListener("load", function() {
+    hideLoading();
+});
+
+// ==========================================
+// AUTOMATIC STATUS REFRESH
+// ==========================================
+
+refreshStatus();
+setInterval(refreshStatus, 1500);
+
+</script>
+
+</body>
+</html>

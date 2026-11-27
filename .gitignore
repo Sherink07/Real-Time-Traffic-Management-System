@@ -1,0 +1,28 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Environment variables and secrets
+.env
+
+# YOLO model weights
+*.pt
+
+# Temporary files
+*.log
+*.tmp
+
+# IDE settings
+.vscode/
+
+# Large video files
+static/videos/*.mp4
+static/videos/*.avi
+static/videos/*.mov
